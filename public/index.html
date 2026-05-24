@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tienda Escolar - Catálogo de Útiles</title>
+    <link class="html-css" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+
+    <script src="https://sdk.mercadopago.com/js/v2"></script>
+
+    <link rel="stylesheet" href="./estilos.css">
+    <style>
+        /* CONFIGURACIÓN GENERAL DEL BODY */
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex !important;
+            flex-direction: column !important; 
+            align-items: center;
+            width: 100%;
+        }
+
+        /* ESTE CONTENEDOR VA A ROMPER EL LÍMITE ACHICADO DE TU CSS */
+        .contenedor-carrusel-bloque {
+            width: 85vw !important; /* Usamos el ancho de la pantalla para obligarlo a estirarse */
+            max-width: 2000px !important; /* Un ancho máximo bien amplio para que se extienda más */
+            margin: 20px auto !important;
+            padding: 0 !important;
+            display: block !important;
+            clear: both !important;
+        }
+
+        .miCarrusel {
+            width: 100% !important;
+            height: 300px !important; /* Le subimos la altura para mantener la proporción al ser más ancho */
+            border-radius: 8px !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .miCarrusel .swiper-slide {
+            position: relative;
+            background: #000;
+        }
+
+        .miCarrusel .swiper-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover; 
+            opacity: 0.85; 
+        }
+
+        /* Texto flotante del banner */
+        .texto-banner {
+            position: absolute;
+            bottom: 25px;
+            left: 35px;
+            background: rgba(255, 255, 255, 0.98); 
+            color: #0f172a; 
+            padding: 10px 20px;
+            font-size: 18px;
+            font-weight: 800;
+            border-radius: 6px;
+            border-left: 5px solid #3498db;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            z-index: 20;
+        }
+
+        .swiper-button-next, .swiper-button-prev {
+            color: #ffffff !important;
+        }
+        .swiper-pagination-bullet-active {
+            background: #3498db !important;
+        }
+
+        /* SEPARACIÓN DEL CONTENIDO INFERIOR */
+        .separador-contenido {
+            margin-top: 40px !important; /* Espacio óptimo para productos y carrito */
+            width: 100%;
+            max-width: 1200px;
+            padding: 0 20px;
+            box-sizing: border-box;
+        }
+
+        .seccion-productos h2 {
+            display: block !important;
+            font-size: 26px;
+            margin-top: 0;
+            margin-bottom: 25px;
+            color: #000000;
+            font-weight: bold;
+        }
+
+        /* ESTILOS DEL MENÚ LATERAL DESLIZANTE (SIDEBAR) */
+        .sidebar {
+            height: 100%;
+            width: 0; /* Arranca totalmente escondido */
+            position: fixed;
+            z-index: 2500; /* Asegura que quede por encima de todo */
+            top: 0;
+            left: 0;
+            background-color: #1e293b; /* Color pizarra oscuro moderno */
+            overflow-x: hidden;
+            transition: 0.4s ease; /* Velocidad de deslizamiento */
+            padding-top: 60px;
+            box-shadow: 4px 0 15px rgba(0,0,0,0.3);
+        }
+
+        .sidebar h2 {
+            color: #f1c40f; /* Amarillo resaltante */
+            padding: 0 32px;
+            font-size: 22px;
+            margin-bottom: 30px;
+            font-family: sans-serif;
+        }
+
+        .sidebar a {
+            padding: 15px 32px;
+            text-decoration: none;
+            font-size: 18px;
+            color: #e2e8f0;
+            display: block;
+            transition: 0.3s;
+            font-weight: 500;
+            font-family: sans-serif;
+        }
+
+        /* Efecto al pasar el mouse por las categorías */
+        .sidebar a:hover {
+            background-color: #334155;
+            color: #3498db;
+            padding-left: 42px; /* Desplazamiento estético */
+        }
+
+        /* Botón de cruz (X) para cerrar */
+        .sidebar .btn-cerrar-sidebar {
+            position: absolute;
+            top: 10px;
+            right: 25px;
+            font-size: 36px;
+            color: #94a3b8;
+        }
+
+        /* BOTÓN DE TRES RAYITAS EN EL HEADER */
+        .btn-abrir-sidebar {
+            font-size: 24px;
+            cursor: pointer;
+            background: transparent;
+            color: white;
+            border: none;
+            margin-right: 15px;
+            display: flex;
+            align-items: center;
+            transition: 0.3s;
+        }
+
+        .btn-abrir-sidebar:hover {
+            color: #f1c40f;
+        }
+    </style>
+</head>
+<body>
+
+<div id="sidebar-categorias" class="sidebar">
+    <span style="display: block; color: #f1c40f; font-family: 'Poppins', 'Montserrat', 'Segoe UI', sans-serif; font-size: 24px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; padding: 20px 20px 10px 20px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">
+         Categorías
+    </span>
+    <a href="#" onclick="filtrarProductos('todos')">Todos los Productos</a>
+    <a href="#" onclick="filtrarProductos('mochilas')">Mochilas</a>
+    <a href="#" onclick="filtrarProductos('cuadernos')">Cuadernos</a>
+    <a href="#" onclick="filtrarProductos('blocks')">Blocks de Hojas</a>
+    <a href="#" onclick="filtrarProductos('carpetas')">Carpetas</a>
+    <a href="#" onclick="filtrarProductos('utiles')">Útiles Generales</a>
+</div>
+
+<header class="barra-superior" style="width: 100%;">
+    <button class="btn-abrir-sidebar" onclick="toggleSidebar()">☰</button>
+    
+    <div class="logo">LIBRERÍA TARTAGAL</div>
+    <nav class="menu">
+        <div id="menu-visitante" style="display: flex; gap: 10px; align-items: center;">
+            <a href="login.html" style="color: white; text-decoration: none; font-weight: bold; padding: 5px 10px; background-color: #34495e; border-radius: 4px;">Ingresar</a>
+            <a href="registro.html" style="color: white; text-decoration: none; font-weight: bold; padding: 5px 10px; background-color: #3498db; border-radius: 4px;">Registrarse</a>
+        </div>
+
+        <div id="menu-usuario" style="display: none; gap: 15px; align-items: center;">
+            <span id="bienvenida-usuario">Bienvenido/a, <strong id="nombre-usuario-logueado" style="color: #f1c40f;">Cargando...</strong></span>
+            <a href="#" id="btn-cerrar-sesion" class="enlace-salir">Cerrar Sesión</a>
+        </div>
+
+        <button id="btn-carrito" class="btn-carrito">🛒 Carrito (<span id="contador-carrito">0</span>)</button>
+    </nav>
+</header>
+
+<div class="contenedor-carrusel-bloque">
+    <div class="swiper miCarrusel">
+        <div class="swiper-wrapper">
+            <div class="swiper-slide">
+                <img src="https://estacionplus.com.ar/download/multimedia.normal.b04464ce97a6153a.c3ba74696c65732030355f6e6f726d616c2e6a7067.jpg" alt="Vuelta al Cole">
+                <div class="texto-banner">¡Gran Vuelta al Cole! Todo en útiles escolares</div>
+            </div>
+            <div class="swiper-slide">
+                <img src="https://dcdn-us.mitiendanube.com/stores/006/306/978/products/sin-titulo-1024-x-1024-px-1-ef6365aae5206875c717500854607704-480-0.webp" alt="Carpetas Especiales">
+                <div class="texto-banner">Carpetas de Selección, Boca y River </div>
+            </div>
+            <div class="swiper-slide">
+                <img src="https://elparaisodepaso.com.ar/imagenes/productos/L-65.NT000-1.jpg?v=1760980286" alt="Mochilas Wilson">
+                <div class="texto-banner">Los mejores mochilas Wilson para el año</div>
+            </div>
+            <div class="swiper-slide">
+                <img src="https://m.media-amazon.com/images/I/61o6288iUKL._AC_UF894,1000_QL80_.jpg" alt="Kits Técnicos">
+                <div class="texto-banner">Los mejores sets de geometría</div>
+            </div>
+        </div>
+        <div class="swiper-button-next"></div>
+        <div class="swiper-button-prev"></div>
+        <div class="swiper-pagination"></div>
+    </div>
+</div>
+
+<main class="contenedor-tienda separador-contenido">
+    
+    <section class="seccion-productos">
+        <h2>Nuestros Útiles Escolares</h2>
+        
+        <div id="grid-productos" class="grid-productos">
+            <div class="tarjeta-producto" style="cursor: pointer;" onclick="verDetalle('Mochila Escolar Reforzada', 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?q=80&w=600&auto=format&fit=crop', 'Ideal para carpetas grandes. Impermeable, ergonómica y con costuras reforzadas para soportar el peso de los libros de todo el año. Cuenta con tres compartimentos principales y bolsillos laterales para botellas.', 58900)">
+                <img src="https://http2.mlstatic.com/D_Q_NP_2X_651426-MLA81578332555_122024-E.webp" alt="Mochila" style="width: 100%; height: 150px; object-fit: contain; margin-bottom: 15px;">
+                <h3>Mochila Escolar Reforzada WILSON</h3>
+                <p class="descripcion">Ideal para carpetas grandes. Impermeable y ergonómica.</p>
+                <p class="precio">$58.900</p>
+                <button class="btn-agregar" onclick="event.stopPropagation(); agregarAlCarrito('Mochila Escolar', 58900)">Agregar al Carrito</button>
+            </div>
+
+            <div class="tarjeta-producto" style="cursor: pointer;" onclick="verDetalle('Pack X5 Cuaderno Universitario Oficio A4 84 Hojas', 'https://images.unsplash.com/photo-1531346878377-a5be20888e57?q=80&w=600&auto=format&fit=crop', '80 hojas rayadas de papel obra de alto gramaje (80g) que evita que la tinta traspase la hoja. Espiralado de doble alambre metálico de alta resistencia. Tapas duras de cartón laminado.', 15000)">
+                <img src="https://http2.mlstatic.com/D_Q_NP_2X_707407-MLA89077820235_072025-E.webp" alt="Cuaderno" style="width: 100%; height: 150px; object-fit: contain; margin-bottom: 15px;">
+                <h3>Pack X5 Cuaderno Universitario Oficio A4 84 Hojas</h3>
+                <p class="descripcion">84 hojas rayadas, espiralado de alta resistencia.</p>
+                <p class="precio">$15.000</p>
+                <button class="btn-agregar" onclick="event.stopPropagation(); agregarAlCarrito('Cuaderno A4', 15000)">Agregar al Carrito</button>
+            </div>
+
+            <div class="tarjeta-producto" style="cursor: pointer;" onclick="verDetalle('Set de Lápices de Colores Maped (x12)', 'https://www.laeditorial.com.ar/18355-large_default/lapiz-maped-colorpeps-plastico-x-12-colores.jpg', 'Lápices de colores Maped ColorPeps de resina plástica de excelente calidad. No se astillan al sacarle punta y su mina es blanda pero súper resistente. Gama de 12 colores intensos ideales para dibujo escolar.', 5200)">
+                <img src="https://www.laeditorial.com.ar/18355-large_default/lapiz-maped-colorpeps-plastico-x-12-colores.jpg" alt="Lápices" style="width: 100%; height: 150px; object-fit: contain; margin-bottom: 15px;">
+                <h3>Set de Lápices de Colores (x12)</h3>
+                <p class="descripcion">Colores vivos, mina blanda y fácil de sacar punta.</p>
+                <p class="precio">$5.200</p>
+                <button class="btn-agregar" onclick="event.stopPropagation(); agregarAlCarrito('Lápices x12', 5200)">Agregar al Carrito</button>
+            </div>
+
+            <div class="tarjeta-producto" style="cursor: pointer;" onclick="verDetalle('Cartuchera Desplegable', 'https://distribuidorlacolo.com.ar/wp-content/uploads/2024/01/PhotoRoom-20240130_133046.png', 'Amplia capacidad interior con organizadores elásticos para lápices y lapiceras. Posee doble cierre metálico reforzado y tela lavable de alta duración. Ideal para mantener todos tus útiles ordenados en un solo lugar.', 12500)">
+                <img src="https://distribuidorlacolo.com.ar/wp-content/uploads/2024/01/PhotoRoom-20240130_133046.png" alt="Cartuchera" style="width: 100%; height: 150px; object-fit: contain; margin-bottom: 15px;">
+                <h3>Cartuchera Desplegable</h3>
+                <p class="descripcion">Amplia capacidad con doble cierre metálico reforzado.</p>
+                <p class="precio">$12.500</p>
+                <button class="btn-agregar" onclick="event.stopPropagation(); agregarAlCarrito('Cartuchera', 12500)">Agregar al Carrito</button>
+            </div>
+
+            <div class="tarjeta-producto" style="cursor: pointer;" onclick="verDetalle('Carpeta Escolar 3 Anillos Clásica', 'https://http2.mlstatic.com/D_NQ_NP_921301-MLA31048908206_062019-O.webp', 'Carpeta de fibra negra clásica con herraje de 3 anillos metálicos de apertura suave y calce perfecto. Fabricada en cartón rígido forrado de alta duración, ideal para hojas de block de apuntes número 3.', 8900)">
+                <img src="https://http2.mlstatic.com/D_NQ_NP_921301-MLA31048908206_062019-O.webp" alt="Carpeta" style="width: 100%; height: 150px; object-fit: contain; margin-bottom: 15px;">
+                <h3>Carpeta Escolar 3 Anillos</h3>
+                <p class="descripcion">Fibra negra clásica, ideal para hojas de block número 3.</p>
+                <p class="precio">$8.900</p>
+                <button class="btn-agregar" onclick="event.stopPropagation(); agregarAlCarrito('Carpeta 3 Anillos', 8900)">Agregar al Carrito</button>
+            </div>
+
+            <div class="tarjeta-producto" style="cursor: pointer;" onclick="verDetalle('Carpeta 3 Anillos Selección Argentina', 'https://acdn-us.mitiendanube.com/stores/001/994/720/products/4-59acf9cc1426235b8117017143340747-480-0.webp', 'Carpeta escolar oficial con diseño exclusivo de la Selección Argentina de Fútbol. Posee 3 anillos reforzados, tapas duras brillantes y excelente terminación. Ideal para llevar la pasión campeona del mundo a las aulas.', 23000)">
+                <img src="https://acdn-us.mitiendanube.com/stores/001/994/720/products/4-59acf9cc1426235b8117017143340747-480-0.webp" alt="Carpeta" style="width: 100%; height: 150px; object-fit: contain; margin-bottom: 15px;">
+                <h3>Carpeta 3 Anillos SELECCION ARGENTINA</h3>
+                <p class="descripcion">Temática de la Selección Argentina, ideal para hojas número 3.</p>
+                <p class="precio">$23.000</p>
+                <button class="btn-agregar" onclick="event.stopPropagation(); agregarAlCarrito('Carpeta Selección', 23000)">Agregar al Carrito</button>
+            </div>
+
+            <div class="tarjeta-producto" style="cursor: pointer;" onclick="verDetalle('Carpeta 3 Anillos Boca Juniors', 'https://http2.mlstatic.com/D_NQ_NP_752745-MLA73117940094_122023-O.webp', 'Carpeta escolar con diseño oficial bajo licencia del Club Atlético Boca Juniors. Colores azul y oro con escudo estampado de alta definición. Herraje interno de 3 anillos de máxima resistencia para hojas número 3.', 22000)">
+                <img src="https://http2.mlstatic.com/D_NQ_NP_752745-MLA73117940094_122023-O.webp" alt="Carpeta" style="width: 100%; height: 150px; object-fit: contain; margin-bottom: 15px;">
+                <h3>Carpeta 3 Anillos BOCA JUNIORS</h3>
+                <p class="descripcion">Temática del Club Atlético Boca Juniors, ideal para hojas número 3.</p>
+                <p class="precio">$22.000</p>
+                <button class="btn-agregar" onclick="event.stopPropagation(); agregarAlCarrito('Carpeta Boca', 22000)">Agregar al Carrito</button>
+            </div>
+
+            <div class="tarjeta-producto" style="cursor: pointer;" onclick="verDetalle('Carpeta 3 Anillos River Plate', 'https://http2.mlstatic.com/D_NQ_NP_855582-MLA104888298617_012026-O.webp', 'Carpeta escolar oficial con diseño del Club Atlético River Plate. Tapas de cartón rígido plastificado con la banda roja e insignia del club. Sistema de 3 anillos metálicos de sujeción firme para hojas número 3.', 20000)">
+                <img src="https://http2.mlstatic.com/D_NQ_NP_855582-MLA104888298617_012026-O.webp" alt="Carpeta" style="width: 100%; height: 150px; object-fit: contain; margin-bottom: 15px;">
+                <h3>Carpeta 3 Anillos RIVER PLATE</h3>
+                <p class="descripcion">Temática del Club Atlético River Plate, ideal para hojas número 3.</p>
+                <p class="precio">$20.000</p>
+                <button class="btn-agregar" onclick="event.stopPropagation(); agregarAlCarrito('Carpeta River', 20000)">Agregar al Carrito</button>
+            </div>
+
+            <div class="tarjeta-producto" style="cursor: pointer;" onclick="verDetalle('Set de Geometría Técnico', 'https://m.media-amazon.com/images/I/61lMk54ulfL._AC_UF894,1000_QL80_.jpg', 'Set completo fabricado en plástico cristal de alta transparencia and flexibilidad. Incluye regla graduada de 30cm, escuadra de 45°, escuadra de 60° and un transportador de 180°. Ideal para clases de matemática y dibujo técnico.', 30000)">
+                <img src="https://m.media-amazon.com/images/I/61lMk54ulfL._AC_UF894,1000_QL80_.jpg" alt="Set de Geometría" style="width: 100%; height: 150px; object-fit: contain; margin-bottom: 15px;">
+                <h3>Set de Geometría Técnico</h3>
+                <p class="descripcion">Incluye regla de 30cm, escuadra y transportador transparente.</p>
+                <p class="precio">$30.000</p>
+                <button class="btn-agregar" onclick="event.stopPropagation(); agregarAlCarrito('Set Geometría', 30000)">Agregar al Carrito</button>
+            </div>
+
+            <div class="tarjeta-producto" style="cursor: pointer;" onclick="verDetalle('Pack de lapiceras Bic', 'https://statics.dinoonline.com.ar/imagenes/full_600x600_ma/3733074_f.jpg', 'Pack de lapiceras Bic, ideal para uso escolar.', 7000)">
+                <img src="https://statics.dinoonline.com.ar/imagenes/full_600x600_ma/3733074_f.jpg" alt="Pack de lapiceras Bic" style="width: 100%; height: 150px; object-fit: contain; margin-bottom: 15px;">
+                <h3>Pack X6 de lapiceras Bic</h3>
+                <p class="descripcion">Incluye 6 lapiceras de calidad para el estudiante.</p>
+                <p class="precio">$7.000</p>
+                <button class="btn-agregar" onclick="event.stopPropagation(); agregarAlCarrito('Pack Lapiceras Bic', 7000)">Agregar al Carrito</button>
+            </div>
+
+            <div class="tarjeta-producto" style="cursor: pointer;" onclick="verDetalle('Block de hojas rayadas marca Rivadavia X480 SIN BANDA PROTECTORA', 'https://http2.mlstatic.com/D_NQ_NP_2X_759402-MLA99492365110_112025-F.webp', 'Block de hojas rayadas marca Rivadavia X480, ideal para uso escolar.', 20000)">
+                <img src="https://http2.mlstatic.com/D_NQ_NP_2X_759402-MLA99492365110_112025-F.webp" alt="Block de hojas" style="width: 100%; height: 150px; object-fit: contain; margin-bottom: 15px;">
+                <h3>Block de hojas Rivadavia No3 Rayadas X480. Sin Banda</h3>
+                <p class="descripcion">Block de hojas rayadas marca Rivadavia X480, ideal para uso escolar.</p>
+                <p class="precio">$20.000</p>
+                <button class="btn-agregar" onclick="event.stopPropagation(); agregarAlCarrito('Block Rivadavia Sin Banda', 20000)">Agregar al Carrito</button>
+            </div>
+
+            <div class="tarjeta-producto" style="cursor: pointer;" onclick="verDetalle('Block de hojas rayadas marca Rivadavia X480 CON BANDA PROTECTORA', 'https://http2.mlstatic.com/D_NQ_NP_2X_617474-MLA52572225609_112022-F.webp', 'Block con banda protectora.', 50000)">
+                <img src="https://http2.mlstatic.com/D_NQ_NP_2X_617474-MLA52572225609_112022-F.webp" alt="Block de hojas" style="width: 100%; height: 150px; object-fit: contain; margin-bottom: 15px;">
+                <h3>Block de hojas Rivadavia X 480 Hs Rayado Con Banda Protectora Extra Blanco</h3>
+                <p class="descripcion">Block de hojas rayadas marca Rivadavia X480, ideal para uso escolar.</p>
+                <p class="precio">$50.000</p>
+                <button class="btn-agregar" onclick="event.stopPropagation(); agregarAlCarrito('Block Rivadavia Con Banda', 50000)">Agregar al Carrito</button>
+            </div>
+
+            <div class="tarjeta-producto" style="cursor: pointer;" onclick="verDetalle('Mochila Porta Notebook 15.6 Urban Oxford Impermeable Viaje Musette Gris 20L', 'https://http2.mlstatic.com/D_NQ_NP_2X_893004-MLA99615965089_112025-F.webp', 'Mochila portátil para notebook, impermeable y con diseño urbano.', 52000)">
+                <img src="https://http2.mlstatic.com/D_NQ_NP_2X_893004-MLA99615965089_112025-F.webp" alt="Mochila Porta Notebook" style="width: 100%; height: 150px; object-fit: contain; margin-bottom: 15px;">
+                <h3>Mochila Porta Notebook 15.6 Urban Oxford Impermeable Viaje Musette Gris 20L</h3>
+                <p class="descripcion">Mochila portátil para notebook, impermeable y con diseño urbano.</p>
+                <p class="precio">$52.000</p>
+                <button class="btn-agregar" onclick="event.stopPropagation(); agregarAlCarrito('Mochila Notebook', 52000)">Agregar al Carrito</button>
+            </div>
+
+            <div class="tarjeta-producto" style="cursor: pointer;" onclick="verDetalle('Cuaderno Tapa Dura', 'https://http2.mlstatic.com/D_NQ_NP_2X_908185-MLA107369032419_022026-F.webp', 'Cuaderno de 100 hojas rayadas con tapa dura.', 14500)">
+                <img src="https://http2.mlstatic.com/D_NQ_NP_2X_908185-MLA107369032419_022026-F.webp" alt="Cuaderno Tapa Dura" style="width: 100%; height: 150px; object-fit: contain; margin-bottom: 15px;">
+                <h3>Cuaderno Tapa Dura Rivadavia 100 Hojas Rayadas 21x27cm</h3>
+                <p class="descripcion">Cuaderno de 100 hojas rayadas con tapa dura.</p>
+                <p class="precio">$14.500</p>
+                <button class="btn-agregar" onclick="event.stopPropagation(); agregarAlCarrito('Cuaderno Tapa Dura', 14500)">Agregar al Carrito</button>
+            </div>
+
+            <div class="tarjeta-producto" style="cursor: pointer;" onclick="verDetalle('Carpeta Lama A4 Tapa Cristal Pakc ', 'https://http2.mlstatic.com/D_NQ_NP_2X_914859-MLA75662532786_042024-F.webp', 'Carpeta con tapa de cristal y diseño moderno.', 1000)">
+                <img src="https://http2.mlstatic.com/D_NQ_NP_2X_914859-MLA75662532786_042024-F.webp" alt="Carpeta Lama A4" style="width: 100%; height: 150px; object-fit: contain; margin-bottom: 15px;">
+                <h3>Carpeta Lama A4 Tapa Cristal Pack</h3>
+                <p class="descripcion">Carpeta con tapa de cristal y diseño moderno.</p>
+                <p class="precio">$1.000</p>
+                <button class="btn-agregar" onclick="event.stopPropagation(); agregarAlCarrito('Carpeta Lama A4', 1000)">Agregar al Carrito</button>
+            </div>
+        </div>
+    </section>
+
+    <aside class="seccion-carrito">
+        <h3>Tu Carrito</h3>
+        <div id="lista-carrito" class="lista-carrito">
+            <p class="carrito-vacio">El carrito está vacío</p>
+        </div>
+        <div class="total-carrito">
+            <span>Total:</span>
+            <span id="precio-total">$0</span>
+        </div>
+        <button id="btn-comprar" class="btn-comprar">Finalizar Compra</button>
+
+        <div id="seccion-historial" style="display: none; margin-top: 35px; border-top: 2px dashed #bdc3c7; padding-top: 20px; text-align: center;">
+            <button onclick="window.location.href='historial.html'" style="width: 100%; padding: 12px; background-color: #34495e; color: white; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                📜 Ver Historial Completo
+            </button>
+        </div>
+    </aside>
+
+</main>
+
+<script src="./cliente.js"></script>
+
+<script>
+    const swiper = new Swiper('.miCarrusel', {
+        loop: true,
+        autoplay: {
+            delay: 4000, 
+            disableOnInteraction: false,
+        },
+        navigation: {
+            nextEl: '.swiper-button-next',
+            prevEl: '.swiper-button-prev',
+        },
+        pagination: {
+            el: '.swiper-pagination',
+            clickable: true,
+        },
+    });
+</script>
+</body>
+</html>

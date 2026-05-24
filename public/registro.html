@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro - Tienda Escolar</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+
+    <div class="contenedor-login">
+        <form id="formRegistro" class="tarjeta-form">
+            <h2>Crear Cuenta</h2>
+            <p>Registrate para armar tu carrito de útiles</p>
+
+            <div class="campo">
+                <label for="nombre">Nombre Completo</label>
+                <input type="text" id="nombre" placeholder="Juan Pérez" required>
+            </div>
+
+            <div class="campo">
+                <label for="emailRegistro">Correo Electrónico</label>
+                <input type="email" id="emailRegistro" placeholder="ejemplo@correo.com" required>
+            </div>
+
+            <div class="campo">
+                <label for="passRegistro">Contraseña</label>
+                <input type="password" id="passRegistro" placeholder="Mínimo 6 caracteres" required>
+            </div>
+
+            <button type="submit" class="btn-primario">Registrarse</button>
+
+            <p class="enlace">¿Ya tenés cuenta? <a href="index.html">Iniciá sesión acá</a></p>
+        </form>
+    </div>
+
+    <script src="cliente.js"></script>
+</body>
+</html>

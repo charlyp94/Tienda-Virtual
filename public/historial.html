@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Historial de Compras - Librería Tartagal</title>
+    <link rel="stylesheet" href="./estilos.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        .contenedor-historial { 
+            max-width: 1000px; 
+            margin: 40px auto; 
+            padding: 20px; 
+            background: white; 
+            border-radius: 8px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+        }
+        .tabla-historial { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-top: 20px; 
+            text-align: left; 
+        }
+        .tabla-historial th, .tabla-historial td { 
+            padding: 12px 15px; 
+            border-bottom: 1px solid #ddd; 
+        }
+        .tabla-historial th { 
+            background-color: #2c3e50; 
+            color: white; 
+        }
+        .fila-pedido {
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .fila-pedido:hover { 
+            background-color: #ecf0f1 !important; 
+        }
+        .btn-volver { 
+            display: inline-block; 
+            margin-bottom: 20px; 
+            padding: 10px 15px; 
+            background-color: #3498db; 
+            color: white; 
+            text-decoration: none; 
+            border-radius: 4px; 
+            font-weight: bold; 
+        }
+        .total-verde { 
+            color: #27ae60; 
+            font-weight: bold; 
+        }
+    </style>
+</head>
+<body>
+
+<header class="barra-superior">
+    <div class="logo">LIBRERÍA TARTAGAL - Mis Compras</div>
+    <nav class="menu">
+        <a href="index.html" style="color: white; text-decoration: none; font-weight: bold;">Volver a la Tienda</a>
+    </nav>
+</header>
+
+<main class="contenedor-historial">
+    <a href="index.html" class="btn-volver">← Volver al Catálogo</a>
+    <h2>Historial Detallado de Pedidos</h2>
+    <p style="color: #2c3e50; font-size: 14px; font-weight: bold;">💡 <em>Hacé clic sobre cualquier fila de la lista para ver el detalle con precios reales y fotos.</em></p>
+
+    <table class="tabla-historial">
+        <thead>
+            <tr>
+                <th>N° Pedido</th>
+                <th>Fecha y Hora</th>
+                <th>Útiles Comprados</th>
+                <th>Total Abonado</th>
+            </tr>
+        </thead>
+        <tbody id="tabla-cuerpo-pedidos">
+            <tr>
+                <td colspan="4" style="text-align: center; color: #1e293b; font-style: italic; font-weight: bold;">Cargando tus compras...</td>
+            </tr>
+        </tbody>
+    </table>
+</main>
+
+<script>
+    const productosDatos = {
+        "Mochila Escolar": {
+            precio: 52000,
+            url: "https://http2.mlstatic.com/D_NQ_NP_2X_893004-MLA99615965089_112025-F.webp"
+        },
+        "Mochila Notebook": {
+            precio: 52000,
+            url: "https://http2.mlstatic.com/D_NQ_NP_2X_617474-MLA52572225609_112022-F.webp"
+        },
+        "Cuaderno A4": {
+            precio: 15000,
+            url: "https://http2.mlstatic.com/D_Q_NP_2X_707407-MLA89077820235_072025-E.webp"
+        },
+        "Cuaderno Tapa Dura": {
+            precio: 14500,
+            url: "https://http2.mlstatic.com/D_NQ_NP_2X_908185-MLA107369032419_022026-F.webp"
+        },
+        "Lápices x12": {
+            precio: 5200,
+            url: "https://www.laeditorial.com.ar/18355-large_default/lapiz-maped-colorpeps-plastico-x-12-colores.jpg"
+        },
+        "Cartuchera": {
+            precio: 12500,
+            url: "https://distribuidorlacolo.com.ar/wp-content/uploads/2024/01/PhotoRoom-20240130_133046.png"
+        },
+        "Carpeta 3 Anillos": {
+            precio: 8900,
+            url: "https://http2.mlstatic.com/D_NQ_NP_921301-MLA31048908206_062019-O.webp"
+        },
+        "Carpeta Selección": {
+            precio: 23000,
+            url: "https://acdn-us.mitiendanube.com/stores/001/994/720/products/4-59acf9cc1426235b8117017143340747-480-0.webp"
+        },
+        "Carpeta Boca": {
+            precio: 22000,
+            url: "https://http2.mlstatic.com/D_NQ_NP_752745-MLA73117940094_122023-O.webp"
+        },
+        "Carpeta River": {
+            precio: 20000,
+            url: "https://http2.mlstatic.com/D_NQ_NP_855582-MLA104888298617_012026-O.webp"
+        },
+        "Carpeta Lama A4": {
+            precio: 1000,
+            url: "https://http2.mlstatic.com/D_NQ_NP_2X_914859-MLA75662532786_042024-F.webp"
+        },
+        "Set Geometría": {
+            precio: 30000,
+            url: "https://m.media-amazon.com/images/I/61lMk54ulfL._AC_UF894,1000_QL80_.jpg"
+        },
+        "Pack Lapiceras Bic": {
+            precio: 7000,
+            url: "https://statics.dinoonline.com.ar/imagenes/full_600x600_ma/3733074_f.jpg"
+        },
+        "Block Rivadavia Sin Banda": {
+            precio: 20000,
+            url: "https://http2.mlstatic.com/D_NQ_NP_2X_759402-MLA99492365110_112025-F.webp"
+        },
+        "Block Rivadavia Con Banda": {
+            precio: 50000,
+            url: "https://http2.mlstatic.com/D_NQ_NP_2X_617474-MLA52572225609_112022-F.webp"
+        }
+        
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const usuarioId = localStorage.getItem("usuarioId"); 
+
+        if (!usuarioId) {
+            document.getElementById('tabla-cuerpo-pedidos').innerHTML = `
+                <tr><td colspan="4" style="text-align: center; color: #e74c3c; font-weight: bold;">
+                    Iniciá sesión para ver tu historial.
+                </td></tr>`;
+            return;
+        }
+
+        fetch(`/api/pedidos/${usuarioId}`)
+            .then(response => {
+                if (!response.ok) throw new Error("Error en el servidor");
+                return response.json();
+            })
+            .then(pedidos => {
+                const tablaCuerpo = document.getElementById('tabla-cuerpo-pedidos');
+                
+                if (pedidos.length === 0) {
+                    tablaCuerpo.innerHTML = `<tr><td colspan="4" style="text-align: center; color: #1e293b; font-weight: bold;">No tenés compras registradas en el sistema.</td></tr>`;
+                    return;
+                }
+
+                tablaCuerpo.innerHTML = ''; 
+
+                pedidos.forEach(pedido => {
+                    const fechaFormateada = new Date(pedido.fecha).toLocaleString('es-AR', {
+                        dateStyle: 'short',
+                        timeStyle: 'short'
+                    });
+
+                    const fila = document.createElement('tr');
+                    fila.className = 'fila-pedido';
+                    
+                    fila.addEventListener('click', () => {
+                        mostrarModalDetallePedido(pedido.id, pedido.detalle_utiles, pedido.total, fechaFormateada);
+                    });
+
+                    fila.innerHTML = `
+                        <td><strong>#${pedido.id}</strong></td>
+                        <td>${fechaFormateada} hs</td>
+                        <td><span style="color: #2c3e50; font-weight: bold;">${pedido.detalle_utiles || 'Sin detalles'}</span></td>
+                        <td><span class="total-verde">$${Number(pedido.total).toLocaleString('es-AR')}</span></td>
+                    `;
+                    
+                    tablaCuerpo.appendChild(fila);
+                });
+            })
+            .catch(err => {
+                console.error("Error al cargar la tabla de historial:", err);
+                document.getElementById('tabla-cuerpo-pedidos').innerHTML = `<tr><td colspan="4" style="text-align: center; color: #e74c3c;">Error al conectar con el servidor.</td></tr>`;
+            });
+    });
+
+    function mostrarModalDetallePedido(idPedido, detalleTexto, totalPedido, fecha) {
+        if (!detalleTexto) return;
+
+        let htmlProductos = '';
+        
+        // Separamos el string general por la coma para tratar cada producto por separado sin pisarse
+        const listaArticulos = detalleTexto.split(', ');
+
+        listaArticulos.forEach(articulo => {
+            // Extraemos la cantidad de adentro del (x...) -> Ejemplo: "Mochila Escolar (x2)"
+            let cantidad = 1;
+            const matchCantidad = articulo.match(/\(x(\d+)\)/);
+            if (matchCantidad && matchCantidad[1]) {
+                cantidad = parseInt(matchCantidad[1]);
+            }
+
+            // Limpiamos el nombre quitándole el fragmento de la cantidad -> Queda: "Mochila Escolar"
+            const nombreLimpio = articulo.replace(/\s*\(x\d+\)/i, '').trim();
+
+            // Buscamos los datos en el diccionario usando el nombre limpio
+            const datosProducto = productosDatos[nombreLimpio];
+            
+            // Imagen por defecto por si no coincide exactamente el texto
+            let urlImagen = "https://cdn-icons-png.flaticon.com/512/3712/3712239.png"; 
+            let precioRealUnitario = 0;
+
+            if (datosProducto) {
+                urlImagen = datosProducto.url;
+                precioRealUnitario = datosProducto.precio;
+            }
+
+            let subtotalArticulo = precioRealUnitario * cantidad;
+            let textoPrecioHTML = '';
+
+            if (precioRealUnitario > 0) {
+                if (cantidad >= 2) {
+                    textoPrecioHTML = `<span style="color: #1e293b; font-size: 15px; font-weight: bold;">${cantidad} x $${precioRealUnitario.toLocaleString('es-AR')} = </span>
+                                       <strong style="color: #27ae60; font-size: 16px; font-weight: 900;">$${subtotalArticulo.toLocaleString('es-AR')}</strong>`;
+                } else {
+                    textoPrecioHTML = `<span style="color: #1e293b; font-size: 15px; font-weight: bold;">Precio: </span>
+                                       <strong style="color: #2c3e50; font-size: 16px; font-weight: 900;">$${precioRealUnitario.toLocaleString('es-AR')}</strong>`;
+                }
+            } else {
+                // Auxilio si guardaste con un nombre que no está mapeado arriba
+                textoPrecioHTML = `<span style="color: #7f8c8d; font-size: 14px; font-style: italic;">Cantidad: ${cantidad}</span>`;
+            }
+
+            htmlProductos += `
+                <div style="display: flex; align-items: center; gap: 20px; margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid #cbd5e1; text-align: left;">
+                    <img src="${urlImagen}" alt="${nombreLimpio}" style="width: 85px; height: 85px; object-fit: contain; background: #f8f9fa; border-radius: 8px; border: 1px solid #94a3b8; padding: 5px;">
+                    <div style="flex-grow: 1;">
+                        <h4 style="margin: 0; color: #0f172a; font-size: 17px; font-weight: 800;">${nombreLimpio}</h4>
+                        <div style="margin-top: 8px;">
+                            ${textoPrecioHTML}
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        Swal.fire({
+            title: `<span style="color: #0f172a; font-weight: 900;">📦 Resumen del Pedido #${idPedido}</span>`,
+            html: `
+                <p style="font-size: 14px; color: #1e293b; font-weight: bold; margin-top: -10px; margin-bottom: 25px;">Realizado el ${fecha} hs</p>
+                <div style="max-height: 400px; overflow-y: auto; padding-right: 10px;">
+                    ${htmlProductos}
+                </div>
+                <div style="margin-top: 25px; padding-top: 20px; border-top: 3px solid #0f172a; display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-weight: 900; color: #0f172a; font-size: 19px;">Total abonado:</span>
+                    <span style="font-size: 26px; font-weight: 900; color: #27ae60;">$${Number(totalPedido).toLocaleString('es-AR')}</span>
+                </div>
+            `,
+            confirmButtonText: 'Cerrar ventana',
+            confirmButtonColor: '#0f172a',
+            width: '600px'
+        });
+    }
+</script>
+
+</body>
+</html>
